@@ -779,6 +779,7 @@ var scCoreAllowlist = []scCoreExemption{
 	{file: "internal/erp/refresh.go", fn: "claim"},                                          // the refresh River job; the tenant comes from its args and there is no request identity to gate
 	{file: "internal/erp/refresh.go", fn: "reconsent"},                                      // the refresh River job; the tenant comes from its args and there is no request identity to gate
 	{file: "internal/erp/release.go", fn: "Work"},                                           // the secret-delete River job carries its tenant and there is no request identity to gate
+	{file: "internal/erp/release.go", fn: "realmShared"},                                    // the secret-delete River job only; erp_webhook_targets is keyed on the vendor company, no request identity to gate
 }
 
 // scCoreSite is one call of the ungated core, attributed to the INNERMOST
