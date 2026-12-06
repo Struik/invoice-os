@@ -17,12 +17,12 @@
     "nightly-ai": "node --import ./ctl/tsResolve.mjs ./nightlyAi/main.ts"
   },
   "devDependencies": {
-    "@argos-ci/core": "6.8.8",
-    "@argos-ci/playwright": "7.8.0",
+    "@argos-ci/core": "6.10.0",
+    "@argos-ci/playwright": "7.10.3",
     "@invoice-os/api-client": "workspace:*",
-    "@playwright/cli": "0.1.22",
-    "@playwright/test": "^1.64.1",
-    "@types/node": "^22.20.5",
+    "@playwright/cli": "0.1.25",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.20.7",
     "@typescript/typescript6": "^6.0.2",
     "fflate": "^0.8.3",
     "typescript": "^7.0.2",
