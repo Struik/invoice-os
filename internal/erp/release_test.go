@@ -241,7 +241,7 @@ func TestRelease_DisconnectEnqueuesOneDeleteJob(t *testing.T) {
 	if len(jobs) != 1 {
 		t.Fatalf("%d erp_secret_delete jobs, want 1", len(jobs))
 	}
-	want := map[string]any{"tenant_id": r.tenant, "secret_ref": SecretName("", g), "connection_id": c, "system": "fake", "revoke": true, "grant_kind": "oauth_refresh"}
+	want := map[string]any{"tenant_id": r.tenant, "secret_ref": SecretName("", g), "connection_id": c, "system": "fake", "revoke": true, "grant_kind": "oauth_refresh", "external_key": "fake-co-1"}
 	if got := jobs[0].argMap(t); !reflect.DeepEqual(got, want) {
 		t.Errorf("job args = %v, want exactly %v", got, want)
 	}
@@ -727,7 +727,7 @@ func revokeRig(t *testing.T, fn func(ctx context.Context) error) (*releaseRig, *
 func disconnectJob(t *testing.T, r *releaseRig) (deleteJob, string, []byte) {
 	t.Helper()
 	e := r.client(t, "Client One")
-	c, g := seedActive(t, r.super, r.mem, r.tenant, e, "fake-co-1")
+	c, g := seedActive(t, r.super, r.mem, r.tenant, e, "fake-co-"+uuid.NewString())
 	secret, _, _ := r.mem.Access(context.Background(), SecretName("", g))
 	if _, err := r.store.Disconnect(r.admin, e, c); err != nil {
 		t.Fatalf("Disconnect: %v", err)
@@ -768,7 +768,7 @@ func TestSecretDeleteWorker_SharedRealmSkipsTheRevoke(t *testing.T) {
 	e := r.client(t, "Client One")
 	c, g := seedActive(t, r.super, r.mem, r.tenant, e, key)
 	other := seedTenant(t, r.super, "firm")
-	seedConnRow(t, r.super, connRow{tenant: other, entity: seedClient(t, r.super, other, "Other"), key: key, status: "active"})
+	seedActiveConn(t, r.super, other, seedClient(t, r.super, other, "Other"), key)
 	if _, err := r.store.Disconnect(r.admin, e, c); err != nil {
 		t.Fatalf("Disconnect: %v", err)
 	}
