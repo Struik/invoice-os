@@ -61,9 +61,12 @@ test('an admin connects the QuickBooks sandbox company and disconnects it', asyn
   const pill = row.getByTestId('erp-connector-status')
   await expect(pill).toHaveText('NOT CONNECTED')
 
+  // The URL the app issued, not popup.url(): Intuit redirects after the first request.
+  const connected = page.waitForResponse((r) => r.request().method() === 'POST' && /\/erp-connections$/.test(new URL(r.url()).pathname))
   const [popup] = await Promise.all([context.waitForEvent('page'), row.getByTestId('erp-connector-connect').click()])
+  const issued = ((await (await connected).json()) as { consent_url?: string }).consent_url ?? ''
+  expect(consentUrlProblems(issued, GATEWAY_URL)).toEqual([])
   await popup.waitForURL(/appcenter\.intuit\.com/, { timeout: 60_000 })
-  expect(consentUrlProblems(popup.url(), GATEWAY_URL)).toEqual([])
   await signInToIntuit(popup, env)
   await expect(popup.locator('main[data-outcome]')).toHaveAttribute('data-outcome', OUTCOME_CONNECTED, { timeout: 60_000 })
   await popup.close()

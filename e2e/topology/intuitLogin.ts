@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 
 import { requireEnv } from '../mail/mailChecks'
-import { getReceived, listReceived, parseCreatedAt, type Fetch, type MailItem } from '../mail/resendClient'
+import { getReceived, listReceived, LOOKBACK_MS, parseCreatedAt, type Fetch, type MailItem } from '../mail/resendClient'
 
 const POLL_MS = 5_000
 const SCOPE = 'com.intuit.quickbooks.accounting' // intuitScope in internal/erp/quickbooks.go
@@ -58,17 +58,19 @@ export function pickIntuitCodeMail(items: MailItem[], to: string, since: Date): 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 // The deadline error names no address. A Resend error is polled through until the deadline.
+// since is the runner's clock, so it is widened by LOOKBACK_MS; a mail counts as read once its body was fetched.
 export async function waitForIntuitCode(key: string, to: string, since: Date, deadlineMs: number, fetchFn: Fetch = fetch): Promise<string> {
   const start = Date.now()
   const read = new Set<string>()
+  const from = new Date(since.getTime() - LOOKBACK_MS)
   for (;;) {
     try {
-      const items = (await listReceived(key, since, fetchFn)).filter((m) => !read.has(m.id))
-      const hit = pickIntuitCodeMail(items, to, since)
+      const items = (await listReceived(key, from, fetchFn)).filter((m) => !read.has(m.id))
+      const hit = pickIntuitCodeMail(items, to, from)
       if (hit) {
-        read.add(hit.id)
         const mail = await getReceived(key, hit.id, fetchFn)
-        const code = intuitSignInCode(mail.text ?? mail.html)
+        read.add(hit.id)
+        const code = intuitSignInCode(mail.text || mail.html)
         if (code) return code
         continue
       }

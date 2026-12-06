@@ -118,6 +118,43 @@ describe('waitForIntuitCode', () => {
     expect(await p).toBe('333333')
   })
 
+  it('fetches the same mail again after a transient body error', async () => {
+    vi.useFakeTimers()
+    let gets = 0
+    const f = (async (url: string) => {
+      const m = /\/emails\/receiving\/(.+)$/.exec(url)
+      if (!m) return json({ data: [mail('m1', '10:00:10')], has_more: false })
+      if (++gets <= 3) throw new TypeError('network down') // getReceived's own retries
+      return json({ ...mail('m1', '10:00:10'), text: 'code 555555', html: null })
+    }) as unknown as Fetch
+    const p = waitForIntuitCode('k', TO, SINCE, 120_000, f)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(await p).toBe('555555')
+    expect(gets).toBeGreaterThan(3)
+  })
+
+  it('takes a mail stamped before since by less than the lookback', async () => {
+    const f = stub(() => [mail('early', '09:59:30')], { early: 'code 666666' })
+    expect(await waitForIntuitCode('k', TO, SINCE, 60_000, f)).toBe('666666')
+  })
+
+  it('does not take a mail older than the lookback', async () => {
+    vi.useFakeTimers()
+    const f = stub(() => [mail('old', '09:58:00')], { old: 'code 777777' })
+    const p = waitForIntuitCode('k', TO, SINCE, 10_000, f).catch((e: Error) => e)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(((await p) as Error).message).toMatch(/no Intuit sign-in code/)
+  })
+
+  it('falls back to html when text is an empty string', async () => {
+    const f = (async (url: string) => {
+      const m = /\/emails\/receiving\/(.+)$/.exec(url)
+      if (m) return json({ ...mail(m[1], '10:00:05'), text: '', html: '<p>code 888888</p>' })
+      return json({ data: [mail('h', '10:00:10')], has_more: false })
+    }) as unknown as Fetch
+    expect(await waitForIntuitCode('k', TO, SINCE, 60_000, f)).toBe('888888')
+  })
+
   it('times out with an error that holds no address', async () => {
     vi.useFakeTimers()
     const f = stub(() => [], {})

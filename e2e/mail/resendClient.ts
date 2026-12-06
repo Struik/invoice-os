@@ -1,7 +1,7 @@
 // Resend reads for the nightly mail check. Errors name the status only: a body can hold an address.
 const API = 'https://api.resend.com'
 const POLL_MS = 5_000
-const LOOKBACK_MS = 60_000
+export const LOOKBACK_MS = 60_000
 const LIST_RETRIES = 3
 const RETRY_MS = 2_000
 const SETTLE_GRACE_MS = 30_000
