@@ -1,5 +1,5 @@
 # Wrapper stage. The golang tag equals go.mod; TestGoPins_RepoAgree fails when they differ.
-FROM mirror.gcr.io/library/golang:1.26.11-alpine@sha256:ae52b5bc6ed045a9ed26ab03dc19327a802a9cc9aa8b27ed57f5c6b60579b0bb AS wrap
+FROM mirror.gcr.io/library/golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS wrap
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY cmd/authsentry cmd/authsentry
