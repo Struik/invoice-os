@@ -3,6 +3,6 @@ packages:
   - "packages/*"
   - "e2e"
 
-# ceiling: drop when @sentry/bundler-plugins needs glob >= 14.0.3 (alerts 46, 47)
+# ceiling: drop when @sentry/bundler-plugins needs glob >= 14.0.6 (alerts 46, 47, 50, 56)
 overrides:
-  "@sentry/bundler-plugins>glob": ^14.0.3
+  "@sentry/bundler-plugins>glob": ^14.0.6
