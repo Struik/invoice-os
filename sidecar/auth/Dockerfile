@@ -8,7 +8,7 @@ RUN CGO_ENABLED=0 go build -o /out/authsentry ./cmd/authsentry
 
 # The tag and digest live here only; internal/tools/idppin reads them for every other consumer.
 # ghcr.io, not Docker Hub: Docker Hub rate-limits anonymous CI pulls.
-FROM ghcr.io/supabase/auth:v2.198.0@sha256:ba8c0c82c574756c835c696df2a2c698020cc408a42034013d3712e34de7964d
+FROM ghcr.io/supabase/auth:v2.200.0@sha256:d802683e59043f37d2e08be01cdbdc496f0003d971b0baff6963060180cc601e
 COPY --from=wrap /out/authsentry /usr/local/bin/authsentry
 
 # Environment-independent settings. The rate-limit header is the one the gateway sends (platform.HeaderUserIP). Per-environment values and secrets are set on the Cloud Run service.
