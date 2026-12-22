@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-p9cj-vqc4-6qf6"
+ignoreUntil = 2027-01-21
+reason = "The flaw is in the transformers serve command, which this sidecar never runs: it only imports the library. The fix (transformers >= 5.25.0) needs huggingface-hub >= 2.4, and docling 2.142.0 caps huggingface-hub below 2, so it waits for a docling >= 2.144.0 bump in its own PR; delete this entry with that bump."
