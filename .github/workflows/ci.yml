@@ -58,6 +58,8 @@ jobs:
               - 'go.sum'
               - 'Dockerfile'
               - 'Dockerfile.dockerignore'
+              # Go tests read these pins (TestCaddyPins_RepoPinned, go_pins_test, dockerguard).
+              - 'frontend/*/Dockerfile'
               - '.github/workflows/**'
               - '.claude/rules/ci-gcp.md'
             migrations:
