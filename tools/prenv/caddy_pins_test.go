@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-const pinnedCaddyImage = "caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5"
+const pinnedCaddyImage = "caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
 
 var (
 	caddyFromRE   = regexp.MustCompile(`(?mi)^FROM\s+(caddy:\S+)`)
@@ -150,7 +150,12 @@ func TestCaddyPins_TagWithoutDigestFails(t *testing.T) {
 
 func TestCaddyPins_DifferentDigestNamesFile(t *testing.T) {
 	files := pinnedCaddyFiles()
-	other := strings.Replace(pinnedCaddyImage, "e70b", "f70b", 1)
+	// Flip the digest's last hex digit, so the case survives a pin bump.
+	flip := "0"
+	if strings.HasSuffix(pinnedCaddyImage, "0") {
+		flip = "1"
+	}
+	other := pinnedCaddyImage[:len(pinnedCaddyImage)-1] + flip
 	files["frontend/landing/Dockerfile"] = "FROM " + other + " AS serve\n"
 	wantCaddyPinProblem(t, files, "frontend/landing/Dockerfile: ")
 	wantCaddyPinProblem(t, files, "differs")
