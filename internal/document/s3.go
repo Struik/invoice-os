@@ -140,16 +140,76 @@ func unsignAcceptEncoding(stack *middleware.Stack) error {
 }
 
 func (s *s3Store) Put(ctx context.Context, key string, body io.ReadSeeker, size int64) error {
-	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+	capped, err := capBody(body, size)
+	if err != nil {
+		return fmt.Errorf("document: put %s: %w", key, err)
+	}
+	_, err = s.client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:        aws.String(s.bucket),
 		Key:           aws.String(key),
-		Body:          body,
+		Body:          capped,
 		ContentLength: aws.Int64(size),
 	})
 	if err != nil {
 		return fmt.Errorf("document: put %s: %w", key, err)
 	}
 	return nil
+}
+
+// cappedBody shows the SDK at most n bytes of rs, from rs's offset when capped. Since
+// service/s3 v1.119 (schema-based serialization) PutObject sends the seekable body's own
+// length and ignores ContentLength, so size stays authoritative only if the body ends at it.
+// It still seeks, so the SDK can measure it and rewind it for a retry, and it reads through
+// to rs, so the body streams.
+type cappedBody struct {
+	rs      io.ReadSeeker
+	base, n int64 // rs offset at position 0; the cap
+	pos     int64 // position, relative to base
+}
+
+func capBody(rs io.ReadSeeker, n int64) (*cappedBody, error) {
+	if n < 0 {
+		return nil, fmt.Errorf("negative size %d", n)
+	}
+	base, err := rs.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return nil, fmt.Errorf("read body offset: %w", err)
+	}
+	return &cappedBody{rs: rs, base: base, n: n}, nil
+}
+
+func (c *cappedBody) Read(p []byte) (int, error) {
+	if c.pos >= c.n {
+		return 0, io.EOF
+	}
+	if rem := c.n - c.pos; int64(len(p)) > rem {
+		p = p[:rem]
+	}
+	k, err := c.rs.Read(p)
+	c.pos += int64(k)
+	return k, err
+}
+
+func (c *cappedBody) Seek(offset int64, whence int) (int64, error) {
+	var abs int64
+	switch whence {
+	case io.SeekStart:
+		abs = offset
+	case io.SeekCurrent:
+		abs = c.pos + offset
+	case io.SeekEnd:
+		abs = c.n + offset
+	default:
+		return 0, fmt.Errorf("document: seek: invalid whence %d", whence)
+	}
+	if abs < 0 {
+		return 0, fmt.Errorf("document: seek: negative position %d", abs)
+	}
+	if _, err := c.rs.Seek(c.base+abs, io.SeekStart); err != nil {
+		return 0, err
+	}
+	c.pos = abs
+	return abs, nil
 }
 
 func (s *s3Store) Get(ctx context.Context, key, rangeHeader string) (Object, error) {
