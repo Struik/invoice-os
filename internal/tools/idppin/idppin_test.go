@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	pinnedTag   = "v2.198.0"
-	plannedFrom = "FROM ghcr.io/supabase/auth:v2.198.0@sha256:ba8c0c82c574756c835c696df2a2c698020cc408a42034013d3712e34de7964d"
+	pinnedTag   = "v2.200.0"
+	plannedFrom = "FROM ghcr.io/supabase/auth:v2.200.0@sha256:d802683e59043f37d2e08be01cdbdc496f0003d971b0baff6963060180cc601e"
 	plannedBody = plannedFrom + "\n\nENV GOTRUE_DB_DRIVER=postgres \\\n    GOTRUE_JWT_AUD=authenticated\n"
 )
 
@@ -142,8 +142,8 @@ func TestLatestCheckExitCodes(t *testing.T) {
 			latest string
 			want   int
 		}{
-			{"v2.198.0", 0},
-			{"v2.199.0", 1},
+			{"v2.200.0", 0},
+			{"v2.201.0", 1},
 		} {
 			stdout, stderr, code := runIdppin(t, "latest-check", df, c.latest)
 			if code != c.want {

@@ -16,7 +16,7 @@ import (
 )
 
 const (
-	// GoTrue v2.198.0 conf/configuration.go TemplateMaxSize: the bytes its io.LimitReader reads.
+	// GoTrue v2.200.0 conf/configuration.go TemplateMaxSize: the bytes its io.LimitReader reads.
 	templateMaxSize = 1_000_000
 	// GoTrue fetches a template with a 10 s timeout.
 	mailRequestTimeout = 10 * time.Second
