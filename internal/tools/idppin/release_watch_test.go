@@ -270,6 +270,10 @@ func TestReleaseWatchCompare(t *testing.T) {
 	newer := `{"ghsa_id":"GHSA-new0-0000-0000","published_at":"2026-09-20T00:00:00Z"}`
 	page2 := `{"ghsa_id":"GHSA-pag2-0000-0000","published_at":"2026-09-21T00:00:00Z"}`
 	current := `{"tag_name":"v2.200.0"}`
+	fixedBefore := `{"ghsa_id":"GHSA-fix1-0000-0000","published_at":"2026-12-21T14:34:11Z","vulnerabilities":[{"vulnerable_version_range":"< 2.200.0"}]}`
+	fixedBefore2 := `{"ghsa_id":"GHSA-fix2-0000-0000","published_at":"2026-12-21T14:34:26Z","vulnerabilities":[{"vulnerable_version_range":"<= v2.198.0"},{"vulnerable_version_range":"<= v2.198.0"}]}`
+	olderHolds := `{"ghsa_id":"GHSA-hold-0000-0000","published_at":"2026-03-11T08:25:57Z","vulnerabilities":[{"vulnerable_version_range":"< 2.201.0"}]}`
+	newerUnread := `{"ghsa_id":"GHSA-unrd-0000-0000","published_at":"2026-09-20T00:00:00Z","vulnerabilities":[{"vulnerable_version_range":"all of them"}]}`
 
 	for _, c := range []struct {
 		name       string
@@ -283,13 +287,22 @@ func TestReleaseWatchCompare(t *testing.T) {
 		{"current pin, only older advisories", plannedBody, current, "[" + older + "," + same + "]\n",
 			0, []string{"No finding: v2.200.0"}, nil},
 		{"newer release, no new advisory", plannedBody, `{"tag_name":"v2.201.0"}`, "[" + older + "]\n",
-			1, []string{"`v2.200.0`", "`v2.201.0`", "after the pin: none."}, nil},
+			1, []string{"`v2.200.0`", "`v2.201.0`", "affect the pin: none."}, nil},
 		{"advisory after the pin, no release", plannedBody, current, "[" + older + "," + same + "," + newer + "]\n",
 			1, []string{"GHSA-new0-0000-0000", "Latest release: `v2.200.0`"}, []string{"GHSA-old0", "GHSA-same"}},
 		{"advisory on the second page", plannedBody, current, "[" + older + "]\n[" + page2 + "]\n",
 			1, []string{"GHSA-pag2-0000-0000"}, []string{"GHSA-old0"}},
 		{"newer release and advisory together", plannedBody, `{"tag_name":"v2.201.0"}`, "[" + newer + "]\n",
 			1, []string{"`v2.201.0`", "GHSA-new0-0000-0000"}, nil},
+		// The 2026-12-21 pair: published after v2.200.0, both fixed in it.
+		{"advisories after the pin whose ranges leave it out", plannedBody, current, "[" + fixedBefore + "," + fixedBefore2 + "]\n",
+			0, []string{"No finding: v2.200.0", "no advisory affects it"}, nil},
+		{"older advisory whose range holds the pin", plannedBody, current, "[" + olderHolds + "]\n",
+			1, []string{"GHSA-hold-0000-0000"}, nil},
+		{"advisory after the pin with an unreadable range", plannedBody, current, "[" + newerUnread + "]\n",
+			1, []string{"GHSA-unrd-0000-0000"}, nil},
+		{"malformed advisory page", plannedBody, current, "[{\n",
+			2, nil, nil},
 		{"unreadable pin", "FROM ghcr.io/supabase/auth:v2.200.0\n", current, "[]\n",
 			2, nil, nil},
 		{"empty latest tag", plannedBody, `{"tag_name":""}`, "[]\n",

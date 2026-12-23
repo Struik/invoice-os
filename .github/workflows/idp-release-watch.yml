@@ -59,11 +59,13 @@ jobs:
           if [ "$rc" -gt 1 ]; then exit "$rc"; fi
 
           # Independent of the tag comparison: an advisory can land without a release.
+          # An advisory whose version ranges leave out the pin is no finding, whenever it was published.
+          # One with no readable range counts when it was published after the pin.
           advisories=$(gh api --paginate "repos/supabase/auth/security-advisories?state=published&per_page=100" \
-            | jq -r --arg t "$pinned_at" '.[] | select(.published_at > $t) | .ghsa_id' | sort -u | paste -sd, -)
+            | "$RUNNER_TEMP/idppin" affected sidecar/auth/Dockerfile "$pinned_at")
 
           if [ "$rc" = 0 ] && [ -z "$advisories" ]; then
-            echo "No finding: $pin is the latest release and no advisory is newer than it."
+            echo "No finding: $pin is the latest release and no advisory affects it."
             exit 0
           fi
           body="$RUNNER_TEMP/finding.md"
@@ -71,12 +73,12 @@ jobs:
             echo "Kind: finding."
             echo "Pinned: \`$pin\` (published $pinned_at), in \`sidecar/auth/Dockerfile\`."
             echo "Latest release: \`$latest\`."
-            echo "Advisories published after the pin: ${advisories:-none}."
+            echo "Advisories that affect the pin: ${advisories:-none}."
             echo
             echo "Upgrade procedure: \`.claude/rules/auth.md\`. Last checked by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
           } > "$body"
           echo "finding=true" >> "$GITHUB_OUTPUT"
-          echo "::error::supabase/auth patch due: pinned $pin, latest $latest, advisories after the pin: ${advisories:-none}."
+          echo "::error::supabase/auth patch due: pinned $pin, latest $latest, advisories that affect the pin: ${advisories:-none}."
           exit 1
 
       # Found by exact title across open and closed issues, so a rerun never opens a duplicate.
