@@ -1,7 +1,7 @@
 fastapi==0.168.1
 uvicorn==0.57.0
 # Error and trace reporting to Sentry; no extras.
-sentry-sdk==2.73.0
+sentry-sdk==3.1.0
 
 # EXTR-03 story sec. 4 pins table. docling[rapidocr] is mandatory, not bare docling:
 # bare docling ships rapidocr without onnxruntime, so RapidOcrOptions() fails at ONNX
