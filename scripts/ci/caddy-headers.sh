@@ -4,8 +4,8 @@
 # host redirects answer as the LB did, and a site with /404.html serves only its built addresses. Needs docker and curl.
 set -uo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
-# ceiling: held at Caddy 2.11.7 (2.11.8 try_files matches a bare directory); move when a release passes this script.
-img=caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5 # pinned equal to frontend/*/Dockerfile by TestCaddyPins_RepoPinned
+# Skip Caddy 2.11.8: its try_files matches a bare directory (the strict fixture catches it). 2.11.9 passes this script.
+img=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 # pinned equal to frontend/*/Dockerfile by TestCaddyPins_RepoPinned
 # The app serve stage's RUN and USER lines on the pinned base: the user and capabilities the sites ship.
 stage=$(sed -n '/^FROM caddy:/,$p' "$root/frontend/app/Dockerfile" | grep -E '^(RUN|USER)[[:space:]]')
 run_img="caddy-headers-nonroot:$$"
