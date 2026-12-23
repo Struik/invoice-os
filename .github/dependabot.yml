@@ -32,6 +32,10 @@ updates:
     ignore:
       # go-pdfium moves deliberately with regenerated goldens (TestPDFium_ModuleVersionIsPinned).
       - dependency-name: github.com/klippa-app/go-pdfium
+      # cel-go v0.32.0 renamed its module to cel.dev/cel-go, and Dependabot fails the whole gomod group on it
+      # (go_module_path_mismatch). Move to cel.dev/cel-go by hand: v0.33 reads json.Number as a number and
+      # changes when an evaluation notices an ended context, which internal/invoice and internal/validation tests pin.
+      - dependency-name: github.com/google/cel-go
 
   - package-ecosystem: pip
     directory: /sidecar/docling
