@@ -196,10 +196,10 @@ func TestUnsubscribeLookup_MasksAndWritesNothing(t *testing.T) {
 
 func TestMaskEmail_KeepsTheFirstCharacterAndTheDomain(t *testing.T) {
 	for in, want := range map[string]string{
-		"a@x.test":          "a***@x.test",
-		"sam@ascomply.com":  "s***@ascomply.com",
-		"ñandu@x.test":      "ñ***@x.test",
-		"first.last@a.b.cd": "f***@a.b.cd",
+		"a@x.test":           "a***@x.test",
+		"richy@ascomply.com": "r***@ascomply.com",
+		"ñandu@x.test":       "ñ***@x.test",
+		"first.last@a.b.cd":  "f***@a.b.cd",
 	} {
 		if got := maskEmail(in); got != want {
 			t.Errorf("maskEmail(%q) = %q, want %q", in, got, want)
