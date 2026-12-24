@@ -981,6 +981,37 @@ func TestRun_FailedStepMakesTheVerdictRed(t *testing.T) {
 	}
 }
 
+// A red section adds no entry to failures, so the report names its failed steps; else the log shows a red
+// verdict and no cause.
+func TestRun_ReportNamesTheFailedStepsOfARedSection(t *testing.T) {
+	failLines := func(stdout string) []string {
+		var out []string
+		for _, l := range strings.Split(strings.TrimSpace(stdout), "\n") {
+			if strings.HasPrefix(l, "FAIL ") {
+				out = append(out, l)
+			}
+		}
+		return out
+	}
+
+	e := newEnv(t)
+	ai := filepath.Join(e.dir, "ai.json")
+	e.writeFile(ai, `{"ok":false,"steps":[{"name":"extraction","status":"failed","detail":"ai/document refused"},{"name":"check-mapping","status":"passed"},{"name":"explain","status":"failed"}]}`)
+	argos := filepath.Join(e.dir, "argos.json")
+	e.writeFile(argos, `{"ok":false,"changed":4}`)
+	r := e.run("-section", "ai="+ai, "-section", "argos="+argos)
+	eq(t, r.code, 1)
+	eq(t, failLines(r.stdout), []string{"FAIL ai extraction: ai/document refused", "FAIL ai explain", "FAIL argos: ok is not true"})
+	eq(t, len(r.dec.Failures), 0)
+
+	g := newEnv(t)
+	green := filepath.Join(g.dir, "ai.json")
+	g.writeFile(green, `{"ok":true,"steps":[{"name":"a","status":"passed"},{"name":"b","status":"skipped","detail":"x"}]}`)
+	rg := g.run("-section", "ai="+green)
+	eq(t, rg.code, 0)
+	eq(t, len(failLines(rg.stdout)), 0)
+}
+
 func TestRun_SkippedStepKeepsTheVerdictGreen(t *testing.T) {
 	e := newEnv(t)
 	sec := filepath.Join(e.dir, "ai.json")
