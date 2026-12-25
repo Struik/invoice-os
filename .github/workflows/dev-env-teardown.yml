@@ -16,7 +16,9 @@ permissions:
 
 jobs:
   teardown:
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # A merged Dependabot PR's code is on main, where deploy-prod runs it with more access than this job.
+    # An unmerged one is left to the sweeper.
+    if: github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.merged == true
     name: Delete the preview of PR ${{ github.event.pull_request.number }}
     runs-on: ubuntu-latest
     timeout-minutes: 20

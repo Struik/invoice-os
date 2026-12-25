@@ -1,4 +1,4 @@
-// dependabot_workflow_test.go pins that no job holding an OIDC token runs on a Dependabot PR.
+// dependabot_workflow_test.go pins that no job holding an OIDC token runs on a Dependabot PR before it is merged.
 package main
 
 import (
@@ -11,7 +11,7 @@ import (
 
 const (
 	authorCond   = "needs.commit-authors.outputs.dependabot_only == 'false'"
-	teardownCond = "github.event.pull_request.user.login != 'dependabot[bot]'"
+	teardownCond = "github.event.pull_request.user.login != 'dependabot[bot]' || github.event.pull_request.merged == true"
 )
 
 var rootJobs = []string{"invariants", "ci-watch", "prepare-env", "build"}
@@ -131,7 +131,7 @@ func unguardedOIDCJobs(yml string) []string {
 	return out
 }
 
-// teardownSkipsDependabot reports whether the teardown job's if: is exactly the PR-author condition.
+// teardownSkipsDependabot reports whether the teardown job's if: is exactly the PR-author-or-merged condition.
 func teardownSkipsDependabot(yml string) bool {
 	for _, j := range workflowJobsOf(yml) {
 		if j.name == "teardown" {
@@ -227,7 +227,7 @@ func TestDevEnvDependabot_NoIfReadsTheActor(t *testing.T) {
 	}
 }
 
-func TestDevEnvTeardown_SkipsDependabotPRs(t *testing.T) {
+func TestDevEnvTeardown_SkipsUnmergedDependabotPRs(t *testing.T) {
 	t.Parallel()
 	yml := readWorkflow(t, "dev-env-teardown.yml")
 	if !teardownSkipsDependabot(yml) {
