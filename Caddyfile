@@ -90,6 +90,8 @@
 
 	# IAP's assertion header reaches only the console backend, so the console hosts forward the session
 	# request to the gateway; Cookie is dropped so the sender's session never leaves the console origin.
+	# The load balancer strips X-Goog-Iap-Jwt-Assertion from every inbound request, api's included, so the
+	# assertion travels as X-Console-Iap-Assertion. A client's own X-Console-Iap-Assertion is overwritten.
 	@iapSession {
 		host ops.ascomply.com sup.ascomply.com
 		method POST
@@ -99,6 +101,8 @@
 		reverse_proxy {$IAP_SESSION_UPSTREAM:https://api.ascomply.com} {
 			header_up Host {upstream_hostport}
 			header_up -Cookie
+			header_up -X-Goog-Iap-Jwt-Assertion
+			header_up X-Console-Iap-Assertion {http.request.header.X-Goog-Iap-Jwt-Assertion}
 		}
 	}
 

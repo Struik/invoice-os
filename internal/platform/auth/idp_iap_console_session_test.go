@@ -167,7 +167,7 @@ func (s *iapStack) assertion(email string) string {
 func (s *iapStack) mint(email, state string) *httptest.ResponseRecorder {
 	req := httptest.NewRequest(http.MethodPost, "/auth/iap-session", strings.NewReader(`{"state":"`+state+`"}`))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Goog-Iap-Jwt-Assertion", s.assertion(email))
+	req.Header.Set("X-Console-Iap-Assertion", s.assertion(email))
 	rec := httptest.NewRecorder()
 	s.gate.ServeHTTP(rec, req)
 	return rec
