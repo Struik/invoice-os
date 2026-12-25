@@ -16,7 +16,7 @@ export const HOSTING_REGION = 'africa-south1'
 export const READINESS_MAIL_FROM = 'no-reply@ascomply.com'
 export const READINESS_CONFIRM_HOURS = 24
 export const PROSE_MAX_WIDTH = 720
-export const PRIVACY_CONTACT = 'sam@ascomply.com'
+export const PRIVACY_CONTACT = 'richy@ascomply.com'
 export const ANALYTICS_DEFAULT_SENTENCE = 'Analytics is off unless you turn it on.'
 // Pinned to the tenants_deletion_guard trigger (graceDays in privacyCodeFacts.test.util.ts).
 export const DELETION_GRACE_DAYS = 30

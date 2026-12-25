@@ -32,7 +32,7 @@ func TestIsRunContact(t *testing.T) {
 		"nightly-ops@acme.com":               false,
 		"x@example.com.evil.ng":              false,
 		"x@sub.example.com":                  false,
-		"sam@ascomply.com":                   false,
+		"richy@ascomply.com":                 false,
 		"sam@x.resend.app":                   false,
 		"nightly-1@other.resend.app":         false,
 		"nightly-1-reg@x.resend.app.evil":    false,
@@ -153,11 +153,11 @@ func TestSweep_DeletesOnlyMatchesAcrossPages(t *testing.T) {
 		w.deleted, w.firstDelete, w.hsListEnd, w.rsEnd = nil, -1, -1, -1
 		w.hsContacts = []hsContactRow{
 			{"1", "a@example.com", ""}, {"2", "nightly-ops@acme.com", ""}, {"3", "B@EXAMPLE.COM", ""},
-			{"4", "sam@ascomply.com", ""}, {"5", "nightly-1-reg@x.resend.app", ""},
+			{"4", "richy@ascomply.com", ""}, {"5", "nightly-1-reg@x.resend.app", ""},
 		}
 		w.rsContacts = []rsContactRow{
 			{"r1", "nightly-ops@acme.com", old}, {"r2", "c@example.com", old}, {"r3", "x@example.com.evil.ng", old},
-			{"r4", "nightly-9-demo@x.resend.app", old}, {"r5", "sam@ascomply.com", old}, {"r6", "", old},
+			{"r4", "nightly-9-demo@x.resend.app", old}, {"r5", "richy@ascomply.com", old}, {"r6", "", old},
 			{"r7", "ada.okafor@okafor-partners.example", old}, {"r8", "x@corp.examples", old},
 		}
 		if phase == "start" {
