@@ -19,7 +19,7 @@ import (
 )
 
 // unsubscribeContact must equal PRIVACY_CONTACT in the landing page; the privacy page's code-fact reader pins it.
-const unsubscribeContact = "sam@ascomply.com"
+const unsubscribeContact = "richy@ascomply.com"
 
 const (
 	unsubscribeLookupTimeout = 5 * time.Second

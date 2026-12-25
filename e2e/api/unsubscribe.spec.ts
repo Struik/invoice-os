@@ -21,7 +21,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const HEADING = 'Unsubscribe from ASComply marketing email'
 const DONE_COPY =
   'You are unsubscribed. We will send you no more marketing email. You will still get email about your account and your own requests, such as password resets, sign-in alerts and readiness check results. The blog newsletter has its own unsubscribe link.'
-const BAD_COPY = 'This unsubscribe link does not work. Email sam@ascomply.com and we will unsubscribe you.'
+const BAD_COPY = 'This unsubscribe link does not work. Email richy@ascomply.com and we will unsubscribe you.'
 // cmd/notifications/main.go: the two unsubscribe routes.
 const LOOKUP_ROUTE = '/internal/contacts/unsubscribe/lookup'
 const PRESS_ROUTE = '/internal/contacts/unsubscribe'
