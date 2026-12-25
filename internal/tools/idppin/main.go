@@ -5,12 +5,16 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
+	"time"
 )
 
 const usage = `usage:
   idppin tag <dockerfile>                      print the pinned tag
   idppin latest-check <dockerfile> <latest-tag>
-                                               exit 0 if the pin equals latest-tag, 1 if not`
+                                               exit 0 if the pin equals latest-tag, 1 if not
+  idppin affected <dockerfile> <pinned-at>     read advisory pages (gh api --paginate) on stdin and print,
+                                               comma-separated, the GHSA ids that affect the pin`
 
 // Exit 2 means a malformed call or an unreadable pin; 1 is reserved for a mismatch.
 func main() {
@@ -36,6 +40,30 @@ func main() {
 			os.Exit(1)
 		}
 		fmt.Printf("idppin: pinned %s is the latest release\n", pinned)
+	case "affected":
+		if len(os.Args) != 4 {
+			fmt.Fprintln(os.Stderr, usage)
+			os.Exit(2)
+		}
+		pinned := readPin(os.Args[2])
+		pinnedAt, err := time.Parse(time.RFC3339, os.Args[3])
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "idppin: pinned-at %q: %v\n", os.Args[3], err)
+			os.Exit(2)
+		}
+		advs, err := ReadAdvisories(os.Stdin)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "idppin: %v\n", err)
+			os.Exit(2)
+		}
+		ids, err := Affecting(advs, pinned, pinnedAt)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "idppin: %v\n", err)
+			os.Exit(2)
+		}
+		if len(ids) > 0 {
+			fmt.Println(strings.Join(ids, ","))
+		}
 	default:
 		fmt.Fprintf(os.Stderr, "idppin: unknown subcommand %q\n%s\n", os.Args[1], usage)
 		os.Exit(2)
