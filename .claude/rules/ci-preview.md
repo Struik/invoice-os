@@ -25,7 +25,7 @@ paths:
 - `preview.sh secrets nightly` gives `run-nightly` access to each secret it makes. Add a new nightly vendor secret to `nightly_vendor_secrets` in invoice-os-infra `preview.tf`.
 - `Preview invariants` fails when `deploy-preview` can act as `run-nightly` or `deploy-nightly`. It fails when `deploy-preview` can read a `nightly-*` secret and the Actions variable `NIGHTLY_KEYS_CLOSED` is `true`; otherwise that read is a warning. The owner sets `NIGHTLY_KEYS_CLOSED=true` after #48 applies. Until then the check warns; after that it fails. A `nightly-*` secret that is gone or has no version is not a finding. A denial that does not name `secretmanager.versions.access` fails the check.
 - A PR opened by `dependabot[bot]` with every commit by `dependabot[bot]` and verified runs no preview job. `E2E gate` passes it by name.
-- A Dependabot PR with any other commit gets the full preview. Teardown still skips every PR opened by `dependabot[bot]`.
+- A Dependabot PR with any other commit gets the full preview. Teardown runs for a PR opened by `dependabot[bot]` only once it is merged, because its code is then on `main`, where `deploy-prod` runs it. The sweeper deletes the preview of an unmerged one (`TestDevEnvTeardown_SkipsUnmergedDependabotPRs`).
 - When `commit-authors` fails, re-run the whole workflow.
 - A Dependabot PR that was reopened or marked ready runs the full chain. Send `@dependabot recreate` to get the skip back.
 - Keep the shared preview resources in invoice-os-infra `preview.tf`. Create and delete the per-PR resources only with `preview.sh`.
