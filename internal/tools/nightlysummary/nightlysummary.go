@@ -1022,7 +1022,7 @@ func readSection(path string) (json.RawMessage, string) {
 	return json.RawMessage(bytes.TrimSpace(raw)), ""
 }
 
-type rawStep struct{ name, status string }
+type rawStep struct{ name, status, detail string }
 
 // readSteps decodes "steps" and each step by exact key. bad is the 1-based first bad step, or -1 for no array.
 func readSteps(body json.RawMessage) (steps []rawStep, bad int) {
@@ -1042,6 +1042,7 @@ func readSteps(body json.RawMessage) (steps []rawStep, bad int) {
 			}
 			continue
 		}
+		_ = json.Unmarshal(f["detail"], &st.detail) // optional; a missing or non-string detail stays ""
 		steps = append(steps, st)
 	}
 	return steps, bad
@@ -1062,6 +1063,29 @@ func stepsProblem(body json.RawMessage) string {
 		}
 	}
 	return ""
+}
+
+// sectionFailLines names each failed step of a section, with its detail, or the section itself when ok is
+// not true and no step failed. A green section gives none.
+func sectionFailLines(name string, body json.RawMessage) []string {
+	var lines []string
+	steps, _ := readSteps(body)
+	for _, st := range steps {
+		if st.status != "failed" {
+			continue
+		}
+		l := "FAIL " + name + " " + st.name
+		if st.detail != "" {
+			l += ": " + st.detail
+		}
+		lines = append(lines, l)
+	}
+	var m map[string]json.RawMessage
+	_ = json.Unmarshal(body, &m)
+	if len(lines) == 0 && string(bytes.TrimSpace(m["ok"])) != "true" {
+		lines = append(lines, "FAIL "+name+": ok is not true")
+	}
+	return lines
 }
 
 // anyStepFailed reports a step with status "failed"; assemble calls it on every section, gated or not.
@@ -1112,6 +1136,12 @@ func (s *summary) report(w io.Writer) {
 	fmt.Fprintf(w, "nightlysummary: %s, %d suites, %d failures, %d flakes\n", s.verdict, len(s.suites), len(s.failures), len(s.flakes))
 	for _, f := range s.failures {
 		fmt.Fprintf(w, "FAIL %s %s %s: %s\n", f.Suite, f.File, f.Test, f.Message)
+	}
+	// A red section adds no entry to failures, so name it here: else the log shows a red verdict and no cause.
+	for _, n := range s.sectionNames {
+		for _, l := range sectionFailLines(n, s.sectionBodies[n]) {
+			fmt.Fprintln(w, l)
+		}
 	}
 	for _, f := range s.flakes {
 		fmt.Fprintf(w, "FLAKE %s %s %s\n", f.Suite, f.File, f.Test)

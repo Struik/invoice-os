@@ -25,7 +25,7 @@ const (
 	upDone      = "You are unsubscribed. We will send you no more marketing email. You will still get email about your account and your own requests, such as password resets, sign-in alerts and readiness check results. The blog newsletter has its own unsubscribe link."
 	upTemporary = "We could not unsubscribe you just now. Try again in a few minutes."
 	// unsubscribeContact in unsubscribe_page.go, which equals PRIVACY_CONTACT.
-	upBad = "This unsubscribe link does not work. Email sam@ascomply.com and we will unsubscribe you."
+	upBad = "This unsubscribe link does not work. Email richy@ascomply.com and we will unsubscribe you."
 )
 
 type upCall struct{ path, token, gateway string }

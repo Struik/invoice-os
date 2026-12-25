@@ -189,15 +189,15 @@ describe('Privacy SSR render (LAND-04-02)', () => {
   })
 
   it('D13 (FLIPPED): the supplied contact address is on the page', () => {
-    expect(html).toContain('sam@ascomply.com')
+    expect(html).toContain('richy@ascomply.com')
   })
 
   it('D13 (FLIPPED): the contact is a working mailto link built from the constant', () => {
-    expect(html).toContain('href="mailto:sam@ascomply.com"')
+    expect(html).toContain('href="mailto:richy@ascomply.com"')
   })
 
   it('C19 (NEW): the contact constant is the address the user supplied', () => {
-    expect(PRIVACY_CONTACT).toBe('sam@ascomply.com')
+    expect(PRIVACY_CONTACT).toBe('richy@ascomply.com')
   })
 
   it('C19 (NEW): the placeholder token never ships', () => {
