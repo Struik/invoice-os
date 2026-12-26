@@ -16,7 +16,7 @@ const (
 	IAPJWKSURL = "https://www.gstatic.com/iap/verify/public_key-jwk"
 	IAPIssuer  = "https://cloud.google.com/iap"
 
-	// MaxIAPAssertionBytes caps the X-Goog-Iap-Jwt-Assertion header the gateway forwards and the worker re-verifies.
+	// MaxIAPAssertionBytes caps the assertion the gateway reads from X-Console-Iap-Assertion and the worker re-verifies.
 	MaxIAPAssertionBytes = 8 << 10
 
 	iapMaxEmail  = 254

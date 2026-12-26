@@ -18,7 +18,9 @@ import (
 )
 
 const (
-	iapAssertionHeader = "X-Goog-Iap-Jwt-Assertion"
+	// iapAssertionHeader carries IAP's assertion, copied by Caddy on the console hosts. The load balancer strips
+	// X-Goog-Iap-Jwt-Assertion from every inbound request, so IAP's own header never reaches api.
+	iapAssertionHeader = "X-Console-Iap-Assertion"
 	maxAssertionBytes  = auth.MaxIAPAssertionBytes
 	iapNoIdentity      = "no verified Google identity"
 	iapNoStaff         = "no staff account"

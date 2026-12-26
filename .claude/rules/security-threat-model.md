@@ -45,7 +45,7 @@ The security reviewer reads this file before each review. Treat a break of a gua
 
 ## Network
 
-- Caddy on each console host proxies one path, the IAP session request, to the gateway.
+- Caddy on each console host proxies one path, the IAP session request, to the gateway. It copies IAP's assertion into `X-Console-Iap-Assertion`, because the load balancer strips `X-Goog-Iap-Jwt-Assertion` from every inbound request, and it overwrites a client's own value.
 - Only the gateway and the static sites have a public domain. Every other service is on the private network only.
 - `auth` admits the gateway and the worker.
 - `probedServices` in `cmd/gateway/main.go` (docling, auth, worker) get no public proxy route. `TestGatewayHandlersPublishNoProxyRouteForAProbedService` asserts this.
@@ -70,7 +70,7 @@ The security reviewer reads this file before each review. Treat a break of a gua
 - docling `POST /v1/read` (`sidecar/docling/app.py`): document bytes forwarded by submission.
 - `/v1/imports*` (`importer` handlers, invoice): CSV, spreadsheet and document input.
 - `POST /auth/export-download` (gateway): a form body with an export code. It runs without the verifier until the code is redeemed.
-- `POST /auth/iap-session` (gateway): the IAP assertion header only. It hands back a console code, never a token (`TestIAPSession_StaffGetsACodeAndNoToken`). Worker `/internal/console-sessions/recovery-token` sits behind `RequireGateway` and the ID token, takes no email from the body, and answers a hash only for a verified, confirmed, unbanned account (`TestRecoveryToken_NoAccountUnconfirmedOrBannedIs403`).
+- `POST /auth/iap-session` (gateway): the IAP assertion in `X-Console-Iap-Assertion` only. Any client can send that header to `api`, so the signature, issuer, audience and expiry checks are the guard. It hands back a console code, never a token (`TestIAPSession_StaffGetsACodeAndNoToken`). Worker `/internal/console-sessions/recovery-token` sits behind `RequireGateway` and the ID token, takes no email from the body, and answers a hash only for a verified, confirmed, unbanned account (`TestRecoveryToken_NoAccountUnconfirmedOrBannedIs403`).
 - Public gateway routes in `cmd/gateway/main.go` outside `/api/`: `/auth/*`, `/contacts/demo-request`, `/blog/*`, `/emails/*`, `/readiness-check/*`, `/unsubscribe`. They run without the verifier. `/healthz/fleet` runs without the verifier and needs `X-Gateway-Token`. `/health` and `/healthz` answer status only without `X-Gateway-Token`.
 - Register, resend, reset, invitation register, invitation resend, `/contacts/demo-request`, the two `/blog/subscriptions` POSTs, `/auth/sign-in`, `/auth/iap-session`, `/auth/exchange` and the invitation preview `/auth/invitation` (gateway) answer 415 after the method check and before any other check when the `Content-Type` is not `application/json`, so a foreign page cannot send them without a preflight (`TestPublicJSONRoutes_RefuseANonJSONBodyBeforeAnyDownstreamCall`).
 - `POST /readiness-check/run` and `/mapping` (gateway): a visitor's multipart file, address and mapping. The gateway keeps the file in memory (`MultipartReader` only, 15 MiB, 4 uploads per instance) and streams it to the worker. It counts 10 runs per client IP in 24 h (IPv6 per /64), holds an upload slot at most 90 s and logs no address, IP or file name.

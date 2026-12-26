@@ -119,7 +119,7 @@ func TestGatewayMain_AccountEventsUseTheOutboxWithAPool(t *testing.T) {
 	body, _ := json.Marshal(map[string]string{"state": handoffState})
 	req := httptest.NewRequest(http.MethodPost, "/auth/iap-session", strings.NewReader(string(body)))
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Goog-Iap-Jwt-Assertion", assertion)
+	req.Header.Set("X-Console-Iap-Assertion", assertion)
 	rec := httptest.NewRecorder()
 	app.Mux.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {

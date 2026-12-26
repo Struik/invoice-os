@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -26,7 +27,7 @@ const (
 	iapAud         = "/projects/111111111111/global/backendServices/1111111111111111111"
 	iapOtherAud    = "/projects/111111111111/global/backendServices/2222222222222222222"
 	iapEmail       = "Sam.Staff@Ascomply.Example" // mixed case: a 403 must echo it as asserted
-	iapHeader      = "X-Goog-Iap-Jwt-Assertion"
+	iapHeader      = "X-Console-Iap-Assertion"
 	iapWorkerPath  = "/internal/console-sessions/recovery-token"
 	iapGatewayTok  = "gateway-token-for-iap-tests"
 	iapRT          = "iap-refresh-token-8w3k"
@@ -399,6 +400,11 @@ func TestIAPSession_AssertionShapeRefusals(t *testing.T) {
 		}},
 		{"forged signature", func(r *http.Request) { r.Header.Set(iapHeader, other.Sign(rg.claims(iapEmail, iapAud))) }},
 		{"wrong audience", func(r *http.Request) { r.Header.Set(iapHeader, rg.signer.Sign(rg.claims(iapEmail, iapOtherAud))) }},
+		// The load balancer strips IAP's own header before api, so the gateway never reads it.
+		{"only IAP's own header", func(r *http.Request) {
+			r.Header.Set("X-Goog-Iap-Jwt-Assertion", r.Header.Get(iapHeader))
+			r.Header.Del(iapHeader)
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -409,6 +415,18 @@ func TestIAPSession_AssertionShapeRefusals(t *testing.T) {
 				t.Errorf("calls after the refusal: worker %d, GoTrue %d; want %d and %d", w, g, baseW, baseG)
 			}
 		})
+	}
+}
+
+// The console hosts' Caddy must copy IAP's header into the one the gateway reads; scripts/ci/caddy-headers.sh runs it.
+func TestIAPSession_CaddyCopiesTheAssertionIntoTheHeaderTheGatewayReads(t *testing.T) {
+	b, err := os.ReadFile("../../Caddyfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "header_up " + iapAssertionHeader + " {http.request.header.X-Goog-Iap-Jwt-Assertion}"
+	if !strings.Contains(string(b), want) {
+		t.Errorf("Caddyfile lacks %q", want)
 	}
 }
 

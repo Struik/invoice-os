@@ -267,7 +267,8 @@ sleep 1
 iap() {
   docker exec "$stub" sh -c ': >/tmp/req.log'
   if [ "$2" = POST ]; then
-    iresp=$(curl -s -X POST -H "Host: $1" -H 'x-goog-iap-jwt-assertion: JWT-ABC' -H 'Cookie: sid=secret' -A 'UA-iap/1.0' \
+    iresp=$(curl -s -X POST -H "Host: $1" -H 'x-goog-iap-jwt-assertion: JWT-ABC' -H 'X-Console-Iap-Assertion: FORGED' \
+      -H 'Cookie: sid=secret' -A 'UA-iap/1.0' \
       --data 'payload-xyz' -w '|%{http_code}' "http://127.0.0.1:$iport/auth/iap-session")
   else
     iresp=$(curl -s -H "Host: $1" -w '|%{http_code}' "http://127.0.0.1:$iport/auth/iap-session")
@@ -278,10 +279,13 @@ for h in ops.ascomply.com sup.ascomply.com; do
   iap "$h" POST
   echo "iap-session $h -> ${iresp##*|}"
   { [ "${iresp##*|}" = 201 ] && [ "${iresp%|*}" = STUB-BODY ]; } || { echo "FAIL iap-session $h: want the stub's 201 STUB-BODY, got '$iresp'"; fail=1; }
-  for w in 'POST /auth/iap-session HTTP/1.1' 'x-goog-iap-jwt-assertion: JWT-ABC' 'user-agent: UA-iap/1.0' "host: $stub:9000" payload-xyz; do
+  # The load balancer strips x-goog-iap-jwt-assertion before api, so the assertion travels as X-Console-Iap-Assertion.
+  for w in 'POST /auth/iap-session HTTP/1.1' 'x-console-iap-assertion: JWT-ABC' 'user-agent: UA-iap/1.0' "host: $stub:9000" payload-xyz; do
     grep -Fxiq -- "$w" <<<"$ilog" || { echo "FAIL iap-session $h: upstream did not see '$w'"; fail=1; }
   done
   grep -iq '^cookie:' <<<"$ilog" && { echo "FAIL iap-session $h: Cookie reached the upstream"; fail=1; }
+  grep -iq '^x-goog-iap-jwt-assertion:' <<<"$ilog" && { echo "FAIL iap-session $h: x-goog-iap-jwt-assertion reached the upstream"; fail=1; }
+  grep -q 'FORGED' <<<"$ilog" && { echo "FAIL iap-session $h: the client's X-Console-Iap-Assertion reached the upstream"; fail=1; }
 done
 for c in 'console-pr-1-x.a.run.app POST' 'app.ascomply.com POST' 'ops.ascomply.com GET' 'sup.ascomply.com GET'; do
   iap ${c% *} ${c#* }
