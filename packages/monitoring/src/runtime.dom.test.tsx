@@ -395,18 +395,36 @@ describe('crash boundary', () => {
   })
 })
 
+// The SDK listens for the window's `error` and `unhandledrejection` events (Sentry 11.28 and on), as a browser fires them.
+// jsdom reports a listener's exception as a window `error` event instead of throwing it, so fire() rethrows it.
+function fire(event: Event): void {
+  let thrown: unknown
+  const onError = (e: ErrorEvent): void => {
+    if (e !== event) thrown ??= e.error ?? e.message
+  }
+  window.addEventListener('error', onError)
+  try {
+    window.dispatchEvent(event)
+  } finally {
+    window.removeEventListener('error', onError)
+  }
+  if (thrown !== undefined) throw thrown
+}
+const fireError = (error: Error): void => fire(new ErrorEvent('error', { message: 'm', filename: 'f.js', lineno: 1, colno: 1, error }))
+const fireRejection = (reason: unknown): void => fire(Object.assign(new Event('unhandledrejection'), { reason }))
+
 describe('global handlers', () => {
   it('globalHandlers_reportOnlyUndecidedEscapes', async () => {
     const sink: string[] = []
     boot(sink, 'app')
     const rejection = async (reason: unknown): Promise<number> => {
       sink.length = 0
-      window.onunhandledrejection!({ reason } as PromiseRejectionEvent)
+      fireRejection(reason)
       await Sentry.flush(1000)
       return items(sink, 'event').length
     }
 
-    window.onerror!('m', 'f.js', 1, 1, new Error('boom-global'))
+    fireError(new Error('boom-global'))
     await Sentry.flush(1000)
     expect(items(sink, 'event').length, 'uncaught Error').toBe(1)
     expect(await rejection(new Error('boom-rejection')), 'unhandled rejection with an Error').toBe(1)
@@ -422,7 +440,7 @@ describe('global handlers', () => {
     sink.length = 0
     const te = new TypeError('Failed to fetch')
     captureApiFailure({ kind: 'network', status: null, method: 'GET', url: `${GW}/api/x`, error: te })
-    window.onunhandledrejection!({ reason: te } as PromiseRejectionEvent)
+    fireRejection(te)
     await Sentry.flush(1000)
     const events = items(sink, 'event')
     expect(events.length, 'one event in total').toBe(1)
@@ -441,14 +459,14 @@ describe('global handlers, odd inputs', () => {
       return items(sink, 'event')
     }
     const te = new TypeError('Failed to fetch')
-    expect((await flushed(() => window.onunhandledrejection!({ reason: te } as PromiseRejectionEvent))).length, 'unreported TypeError is kept').toBe(1)
+    expect((await flushed(() => fireRejection(te))).length, 'unreported TypeError is kept').toBe(1)
 
     const reported = new TypeError('Failed to fetch (reported)')
     captureApiFailure({ kind: 'network', status: null, method: 'GET', url: `${GW}/api/y`, error: reported })
     await Sentry.flush(1000)
-    expect((await flushed(() => window.onerror!('m', 'f.js', 1, 1, reported))).length, 'reported error through onerror').toBe(0)
+    expect((await flushed(() => fireError(reported))).length, 'reported error through onerror').toBe(0)
     for (let i = 0; i < 2; i++) {
-      expect((await flushed(() => window.onunhandledrejection!({ reason: reported } as PromiseRejectionEvent))).length, `rejection ${i}`).toBe(0)
+      expect((await flushed(() => fireRejection(reported))).length, `rejection ${i}`).toBe(0)
     }
   })
 
@@ -458,12 +476,12 @@ describe('global handlers, odd inputs', () => {
     const reasons: unknown[] = [undefined, null, 'text', 42, {}, Symbol('s'), () => {}]
     for (const reason of reasons) {
       sink.length = 0
-      expect(() => window.onunhandledrejection!({ reason } as PromiseRejectionEvent), String(reason)).not.toThrow()
+      expect(() => fireRejection(reason), String(reason)).not.toThrow()
       await Sentry.flush(1000)
       expect(items(sink, 'event').length, String(reason)).toBe(1)
     }
     sink.length = 0
-    window.onunhandledrejection!({ reason: { name: 'ApiError' } } as PromiseRejectionEvent)
+    fireRejection({ name: 'ApiError' })
     await Sentry.flush(1000)
     expect(items(sink, 'event').length, 'a plain object named ApiError').toBe(0)
   })
