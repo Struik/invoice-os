@@ -7,7 +7,7 @@
 # through mirror.gcr.io for the same egress reason as the root Dockerfile.
 
 # ---- deps: pinned installs + model prefetch (EXTR-03 story sec. 5) ----
-FROM mirror.gcr.io/library/python:3.12.16-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS deps
+FROM mirror.gcr.io/library/python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS deps
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:${PATH}"
 WORKDIR /build
@@ -57,7 +57,7 @@ USER appuser
 CMD ["pytest", "-v"]
 
 # ---- run: venv + models + app, non-root ----
-FROM mirror.gcr.io/library/python:3.12.16-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14 AS run
+FROM mirror.gcr.io/library/python:3.12.16-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS run
 RUN useradd --no-create-home --uid 1000 --shell /usr/sbin/nologin appuser
 COPY --from=deps /opt/venv /opt/venv
 COPY --from=deps /opt/docling-models /opt/docling-models
